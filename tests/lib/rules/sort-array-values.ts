@@ -92,6 +92,37 @@ tester.run("sort-array-values", rule, {
         },
       ],
     },
+    // NaN and undefined have no order and are left in place.
+    {
+      code: '{"key": [1, NaN] }',
+      options: [{ pathPattern: "^key$", order: { type: "asc" } }],
+    },
+    {
+      code: '{"key": [NaN, 1] }',
+      options: [{ pathPattern: "^key$", order: { type: "asc" } }],
+    },
+    {
+      code: '{"key": [1, NaN] }',
+      options: [{ pathPattern: "^key$", order: { type: "desc" } }],
+    },
+    {
+      code: '{"key": [NaN, 1] }',
+      options: [{ pathPattern: "^key$", order: { type: "desc" } }],
+    },
+    {
+      code: '{"key": [undefined, undefined] }',
+      ignoreMomoa: true,
+      options: [{ pathPattern: "^key$", order: { type: "asc" } }],
+    },
+    {
+      code: '{"key": [1, undefined, undefined] }',
+      ignoreMomoa: true,
+      options: [{ pathPattern: "^key$", order: { type: "desc" } }],
+    },
+    {
+      code: '{"key": [{"n": NaN}, {"n": 1}] }',
+      options: [{ pathPattern: "^key$", order: { type: "asc", key: "n" } }],
+    },
   ],
   invalid: [
     {
