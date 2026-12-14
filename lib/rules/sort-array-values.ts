@@ -164,7 +164,9 @@ function buildValidatorFromType(
 ): Validator {
   type Compare<T> = ([a, b]: T[]) => boolean;
 
-  let compareValue: Compare<any> = ([a, b]) => a <= b;
+  // Values that have no order (such as `NaN` or `undefined`) must count as
+  // being in order. Otherwise the bubble sort keeps swapping them forever.
+  let compareValue: Compare<any> = ([a, b]) => !(a > b);
   let compareText: Compare<string> = compareValue;
 
   if (natural) {
