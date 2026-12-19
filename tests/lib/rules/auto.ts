@@ -140,6 +140,10 @@ run({
             }
 `,
     },
+    {
+      filename: path.join(ROOT_DIR, "test04", "test.json"),
+      code: '{"foo": 1}',
+    },
   ],
   invalid: [
     {
