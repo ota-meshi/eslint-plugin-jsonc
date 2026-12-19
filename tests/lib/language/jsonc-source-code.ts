@@ -298,6 +298,18 @@ describe("JSONCSourceCode", () => {
   });
 
   describe("lines", () => {
+    it("should count lone carriage returns and CRLF as one break each", () => {
+      const sourceCode = createSourceCode('{\r  "key": 1\r\n}');
+
+      assert.deepStrictEqual(sourceCode.lines, ["{", '  "key": 1', "}"]);
+    });
+
+    it("should match parser lines for Unicode separators in strings", () => {
+      const sourceCode = createSourceCode('"a\u2028b\u2029c"');
+
+      assert.deepStrictEqual(sourceCode.lines, ['"a', "b", 'c"']);
+    });
+
     it("should split source text into lines", () => {
       const code = `{\n  "key": "value"\n}`;
       const sourceCode = createSourceCode(code);

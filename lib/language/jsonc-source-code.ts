@@ -28,6 +28,7 @@ import {
 import type { AST as ESLintAST } from "eslint";
 import type { Scope } from "eslint";
 import type { Comment } from "estree";
+import { LINEBREAK_MATCHER } from "../utils/eslint-ast-utils.ts";
 
 //-----------------------------------------------------------------------------
 // Helpers
@@ -104,6 +105,7 @@ export class JSONCSourceCode extends TextSourceCodeBase<{
     super({
       ast: config.ast,
       text: config.text,
+      lineEndingPattern: LINEBREAK_MATCHER,
     });
     this.hasBOM = Boolean(config.hasBOM);
     this.parserServices = config.parserServices;
