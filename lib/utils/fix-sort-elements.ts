@@ -29,6 +29,14 @@ export type AroundTarget =
     };
 type NodeTarget = { node: AST.JSONNode; before?: undefined; after?: undefined };
 type Target = NodeTarget | AroundTarget;
+type TargetMoveInfo = {
+  insertCode: string;
+  removeRanges: ESLintAST.Range[];
+  // The last token of the previous element
+  prevLast: JSONCToken | JSONCComment;
+  // The last token of the target element
+  last: JSONCToken | JSONCComment;
+};
 /**
  * Fixed by moving the target element down for sorting.
  */
@@ -69,7 +77,13 @@ export function* fixToMoveDownForSorting(
       column: 0,
     });
     insertRange = [offset, offset];
+  } else {
+    insertCode = getLineBreakIfNeeded(toEndInfo.last, insertCode) + insertCode;
   }
+  insertCode += getLineBreakIfNeeded(
+    targetInfo.last,
+    sourceCode.text.slice(insertRange[1]),
+  );
   if (!hasLeadingComma) {
     if (to.node) {
       yield fixer.insertTextAfterRange(
@@ -82,9 +96,7 @@ export function* fixToMoveDownForSorting(
   }
   yield fixer.insertTextAfterRange(insertRange, insertCode);
 
-  for (const removeRange of removeRanges) {
-    yield fixer.removeRange(removeRange);
-  }
+  yield* removeTarget(fixer, sourceCode, { ...targetInfo, removeRanges });
 }
 
 /**
@@ -97,6 +109,7 @@ export function* fixToMoveUpForSorting(
   to: Target,
 ): IterableIterator<Rule.Fix> {
   const targetInfo = calcTargetMoveUpInfo(sourceCode, target);
+  let { insertCode } = targetInfo;
 
   const toPrevInfo = getPrevElementInfo(sourceCode, to);
 
@@ -121,12 +134,47 @@ export function* fixToMoveUpForSorting(
       column: 0,
     });
     insertRange = [offset, offset];
+  } else {
+    insertCode =
+      getLineBreakIfNeeded(toPrevInfo.prevLast, insertCode) + insertCode;
   }
-  yield fixer.insertTextAfterRange(insertRange, targetInfo.insertCode);
+  insertCode += getLineBreakIfNeeded(
+    targetInfo.last,
+    sourceCode.text.slice(insertRange[1]),
+  );
+  yield fixer.insertTextAfterRange(insertRange, insertCode);
 
+  yield* removeTarget(fixer, sourceCode, targetInfo);
+}
+
+/**
+ * Remove the target element from its original position.
+ */
+function* removeTarget(
+  fixer: RuleTextEditor<JSONCToken | JSONCComment>,
+  sourceCode: JSONCSourceCode,
+  targetInfo: TargetMoveInfo,
+): IterableIterator<Rule.Fix> {
+  const lineBreak = getLineBreakIfNeeded(
+    targetInfo.prevLast,
+    sourceCode.text.slice(targetInfo.last.range[1]),
+  );
+  if (lineBreak) {
+    yield fixer.insertTextAfterRange(targetInfo.prevLast.range, lineBreak);
+  }
   for (const removeRange of targetInfo.removeRanges) {
     yield fixer.removeRange(removeRange);
   }
+}
+
+/**
+ * Get the line break that keeps the given text from becoming part of the line comment before it.
+ */
+function getLineBreakIfNeeded(
+  before: JSONCToken | JSONCComment,
+  text: string,
+): string {
+  return before.type === "Line" && !/^\s*?[\n\r]/u.test(text) ? "\n" : "";
 }
 
 /**
@@ -135,9 +183,7 @@ export function* fixToMoveUpForSorting(
 function calcTargetMoveDownInfo(
   sourceCode: JSONCSourceCode,
   target: Target,
-): {
-  insertCode: string;
-  removeRanges: ESLintAST.Range[];
+): TargetMoveInfo & {
   hasLeadingComma: boolean;
   withTrailingComma: {
     insertCode: string;
@@ -207,6 +253,8 @@ function calcTargetMoveDownInfo(
     removeRanges,
     hasLeadingComma: Boolean(hasLeadingComma),
     withTrailingComma,
+    prevLast: prevInfo.prevLast,
+    last: endInfo.last,
   };
 }
 
@@ -216,10 +264,7 @@ function calcTargetMoveDownInfo(
 function calcTargetMoveUpInfo(
   sourceCode: JSONCSourceCode,
   target: Target,
-): {
-  insertCode: string;
-  removeRanges: ESLintAST.Range[];
-} {
+): TargetMoveInfo {
   const nodeEndIndex = target.node
     ? getLastTokenOfNode(sourceCode, target.node).range[1]
     : target.after.range[0];
@@ -265,6 +310,8 @@ function calcTargetMoveUpInfo(
   return {
     insertCode,
     removeRanges,
+    prevLast: prevInfo.prevLast,
+    last: endInfo.last,
   };
 }
 

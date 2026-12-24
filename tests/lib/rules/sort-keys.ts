@@ -1286,5 +1286,60 @@ tester.run("sort-keys", rule, {
         "Expected object keys to be in ascending order. 'd' should be after 'c'.",
       ],
     },
+    // The fixed code must not become part of a line comment.
+    {
+      code: `{"b": 2, "a": 1 // c1
+}`,
+      output: `{ "a": 1, // c1
+"b": 2
+}`,
+      options: ["asc"],
+      errors: [
+        "Expected object keys to be in ascending order. 'b' should be after 'a'.",
+      ],
+    },
+    {
+      code: `{"b": 2, // c1
+  "a": 1}`,
+      output: `{
+  "a": 1,"b": 2 // c1
+}`,
+      options: ["asc"],
+      errors: [
+        "Expected object keys to be in ascending order. 'b' should be after 'a'.",
+      ],
+    },
+    {
+      code: `{
+  "a": 1, // c1
+  "c": 3, "b": 2
+}`,
+      output: `{
+  "a": 1, // c1
+ "b": 2,
+  "c": 3
+}`,
+      options: ["asc"],
+      errors: [
+        "Expected object keys to be in ascending order. 'c' should be after 'b'.",
+      ],
+    },
+    {
+      code: `{
+  "b": 2,
+  "c": 3, // c1
+  "a": 1, "d": 4
+}`,
+      output: `{
+  "a": 1,
+  "b": 2,
+  "c": 3, // c1
+ "d": 4
+}`,
+      options: ["asc"],
+      errors: [
+        "Expected object keys to be in ascending order. 'a' should be before 'b'.",
+      ],
+    },
   ],
 });

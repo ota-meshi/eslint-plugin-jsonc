@@ -464,5 +464,17 @@ tester.run("sort-array-values", rule, {
         },
       ],
     },
+    // The fixed code must not become part of a line comment.
+    {
+      code: `[2, 1 // c1
+]`,
+      output: `[ 1, // c1
+2
+]`,
+      options: [{ pathPattern: "^$", order: { type: "asc" } }],
+      errors: [
+        "Expected array values to be in ascending order. '2' should be after '1'.",
+      ],
+    },
   ],
 });
